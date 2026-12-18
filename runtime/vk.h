@@ -68,7 +68,7 @@ typedef struct {
     int anv_discrete;                  // Mesa's Intel driver (ANV, Linux) on a discrete GPU (Arc)
     int intel_igpu_win;                // Intel's Windows driver on an integrated GPU (UHD, Iris Xe, Core Ultra graphics)
     int demote;                        // shaderDemoteToHelperInvocation enabled: modules may use OpDemoteToHelperInvocation
-    int null_attach;                   // TOTK_NULL_ATTACH=1: empty colour slots get a dummy attachment (vk_exec.c null_attach_view)
+    int null_attach;                   // TOTK_NULL_ATTACH=auto/0/1: empty colour slots get a dummy attachment (vk_exec.c null_attach_view)
 } VkCaps;
 extern VkCaps vk_caps;
 void vk_caps_driver(VkPhysicalDevice p);             // first, before vkCreateDevice: vk_caps.amd, amd_sc, amd_prop, mesa, anv_discrete, intel_igpu_win
@@ -696,6 +696,9 @@ int vk_texture_cpu_stale(uint64_t addr, uint64_t size);    // a GPU-written mirr
 uint64_t vk_texture_dirty_fence(uint64_t addr, uint64_t size);   // newest recorded writer of such a texture; 0: none
 void vk_texture_write_back(uint64_t addr, uint64_t size);   // writes those images back into their storage (waits)
 void vk_texture_range_gone(uint64_t lo, uint64_t size, VmaAllocation alloc);   // vk_pool_fini: drop the images there
+// Waits until every deswizzle upload deferred to helper threads (TOTK_TEX_ASYNC) has written its staging buffer;
+// vk_upload_flush calls it before submitting the batch. Any thread.
+void vk_texture_jobs_wait(void);
 void vk_texture_stats(uint64_t *images, uint64_t *uploads, uint64_t *reuploads);
 // Entries now, live and released (TextureFinalize, kept until sweep_released), with the bytes of their own memory
 // (images not bound into pool memory).
