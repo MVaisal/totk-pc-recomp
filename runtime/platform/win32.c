@@ -3,6 +3,9 @@
 #include <io.h>
 #include <stdio.h>
 #include <windows.h>
+#include <objbase.h>
+#define DIRECTINPUT_VERSION 0x0800
+#include <dinput.h>
 #include <bcrypt.h>
 #include <pdh.h>
 #include <pdhmsg.h>
@@ -746,14 +749,17 @@ int plat_mem_state(uint64_t addr, uint64_t limit, uint64_t *end) {
 
 // Adapted from LAS Recomp runtime/platform/windows.c:40-63 @ da35b83 (MIT, Copyright (c) 2026 Peiikai): GetWriteWatch
 // with the reset flag.
-uint64_t plat_mem_written(uint64_t addr, uint64_t n, uint64_t *pages, uint64_t max, int reset) {
+uint64_t plat_mem_written(uint64_t addr, uint64_t n, uint64_t *pages, uint64_t max, int reset, int *complete) {
+    if (complete) *complete = 1;
     if (!max || !n) return 0;
     ULONG_PTR got = (ULONG_PTR)max;
     DWORD gran;
     _Static_assert(sizeof(PVOID) == sizeof(uint64_t), "page addresses are written straight into a uint64_t array");
     if (GetWriteWatch(reset ? WRITE_WATCH_FLAG_RESET : 0, (void *)(uintptr_t)addr, (SIZE_T)n, (PVOID *)pages, &got,
-                      &gran))
+                      &gran)) {
+        if (complete) *complete = 0;
         return UINT64_MAX;
+    }
     return got;
 }
 
@@ -1021,12 +1027,15 @@ int plat_screen_size(int *w, int *h) {
 }
 
 int plat_mem_readable(uint64_t addr, uint64_t n) {
-    for (uint64_t a = addr, end = addr + n; a < end || a == addr;) {
+    uint64_t end = addr + (n ? n : 1);
+    if (end < addr) return 0;   // a range past the top of the address space (a -1 pointer)
+    for (uint64_t a = addr; a < end;) {
         MEMORY_BASIC_INFORMATION mbi;
         if (!VirtualQuery((void *)(uintptr_t)a, &mbi, sizeof mbi) || mbi.State != MEM_COMMIT) return 0;
         if (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) return 0;
-        a = (uint64_t)(uintptr_t)mbi.BaseAddress + mbi.RegionSize;
-        if (a >= end) return 1;
+        uint64_t next = (uint64_t)(uintptr_t)mbi.BaseAddress + mbi.RegionSize;
+        if (next <= a || next >= end) return 1;
+        a = next;
     }
     return 1;
 }
@@ -2102,4 +2111,22 @@ int plat_restart_wait(uint32_t timeout_ms) {
     int r = process_created(h) != created ? 0 : WaitForSingleObject(h, timeout_ms) == WAIT_OBJECT_0 ? 1 : -1;
     CloseHandle(h);
     return r;
+}
+
+// Probes whether DirectInput 8 can be instantiated and initialized. On Windows systems where DirectInput COM
+// registration is broken or stripped, input.c disables SDL's DirectInput backend so controllers use XInput instead.
+int plat_directinput_works(void) {
+    static const GUID clsid = {0x25E609E4, 0xB259, 0x11CF, {0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
+    static const GUID iid = {0xBF798031, 0x483A, 0x4DA2, {0xAA, 0x99, 0x5D, 0x64, 0xED, 0x36, 0x97, 0x00}};
+    HRESULT co = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    IDirectInput8W *di = NULL;
+    HRESULT hr = CoCreateInstance(&clsid, NULL, CLSCTX_INPROC_SERVER, &iid, (void **)&di);
+    int ok = 0;
+    if (SUCCEEDED(hr) && di) {
+        hr = di->lpVtbl->Initialize(di, GetModuleHandleW(NULL), DIRECTINPUT_VERSION);
+        di->lpVtbl->Release(di);
+        ok = SUCCEEDED(hr);
+    }
+    if (SUCCEEDED(co)) CoUninitialize();
+    return ok;
 }

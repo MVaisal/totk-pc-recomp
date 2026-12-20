@@ -657,7 +657,11 @@ typedef struct {
 // one-component format. TOTK's foliage shaders scale wind sway by 1 - colour.w; shapes without a vertex colour
 // (Brightbloom stem and leaves) must not sway, or they bend away from the parts that have one (the bulb).
 static VkFormat zero_format(int type) {
-    return type == GFX_TYPE_UINT ? VK_FORMAT_R32_UINT : type == GFX_TYPE_SINT ? VK_FORMAT_R32_SINT : VK_FORMAT_R32_SFLOAT;
+    // Maxwell expands unbound integer vertex attributes to (0, 0, 0, 0), not (0, 0, 0, 1) (MacNativeGames d30f89fc, MIT).
+    // Float keeps a 1-component format so unbound vertex colour.w reads 1.0f for foliage wind sway.
+    return type == GFX_TYPE_UINT ? VK_FORMAT_R32G32B32A32_UINT
+         : type == GFX_TYPE_SINT ? VK_FORMAT_R32G32B32A32_SINT
+                                 : VK_FORMAT_R32_SFLOAT;
 }
 
 // Attributes for the Locations the vertex shader reads; one without a usable NVN attribute reads VK_PIPE_ZERO_BINDING.
@@ -2833,8 +2837,8 @@ void vk_pipeline_prewarm(void) {
     lw_begin(LW_PIPELINES);
     lw_count(LW_PIPELINES, queued, prewarm_done, NULL);
     PlatThread *t[64];
-    int nt = 0;
-    for (int i = 0; i < cpus && i < 64 && queued; i++)
+    int nt = 0, max_t = vk_caps.intel_igpu_win ? 4 : 64;
+    for (int i = 0; i < cpus && i < max_t && queued; i++)
         if ((t[nt] = plat_thread_new(warm_builder, NULL, "pipe prewarm"))) nt++;
     if (!nt) warm_builder(NULL);
     for (int i = 0; i < nt; i++)
@@ -3323,6 +3327,7 @@ static void lb_start(const uint32_t pr_hist[16], const uint32_t fs_hist[4]) {
     int cpus = (int)plat_cpu_usable();
     int t = te && *te ? atoi(te) : cpus / 4;
     t = t < 1 ? 1 : t > LB_MAX_THREADS ? LB_MAX_THREADS : t;
+    if (!(te && *te) && vk_caps.intel_igpu_win && t > 4) t = 4;
     if ((size_t)t > n) t = (int)n;
     LB.t0 = now_ms();
     LB.running = t;
@@ -3404,9 +3409,9 @@ static void lb_warm_prepared(const char *dir) {
     LB.n = n, LB.idle = 0, LB.t0 = now_ms();
     static const uint32_t no_pr[16], no_fs[4];
     lb_state(no_pr, no_fs);
-    int cpus = (int)plat_cpu_usable(), k = 0;
+    int cpus = (int)plat_cpu_usable(), k = 0, max_t = vk_caps.intel_igpu_win ? 4 : JR_SLOTS;
     PlatThread *t[JR_SLOTS];
-    for (int i = 0; i < cpus && i < JR_SLOTS; i++)
+    for (int i = 0; i < cpus && i < max_t; i++)
         if ((t[k] = plat_thread_new(lb_warm_worker, (void *)(intptr_t)k, "lib warm"))) k++;
     if (!k) lb_warm_worker((void *)(intptr_t)0);
     for (int i = 0; i < k; i++) plat_thread_join(t[i]);
