@@ -669,7 +669,7 @@ void res_init(void) {
     rt_patch_switch(output, output_on);
     rt_patch_switch(scene, scene_on);
     R.on = 1;
-    if (R.live) g_fnprof = 1;   // until the game sets its render size: res_fn_hit, or res_present gives up
+    if (R.live) __atomic_fetch_or(&g_fnprof, FNPROF_RES, __ATOMIC_SEQ_CST);   // until res_fn_hit or res_present gives up
     // Another shape than 16:9 (more than 1% off): the camera takes the output's ratio (recomp/patches-v121.txt and
     // patches-v143.txt, set aspect), so a 21:9 output shows more of the world at the sides instead of a stretched 16:9 view. The HUD's layouts
     // for that shape come from romfs-patches-<w>x<h> (romfs.c overlay_init, tools/make_romfs_patches.py --aspect).
@@ -709,8 +709,9 @@ void res_init(void) {
            scene_on ? "" : " (the game's own 5/6 of the output)", (unsigned long long)res_heap_extra_kib());
 }
 
-// DLSS upscaling: textures are sampled for the output's resolution, not the scene's (NVIDIA's DLSS guide: a mip bias
-// of log2(render / output)), so their detail survives the scaling. 0 without a DLSS mode.
+// DLSS and FSR upscaling: textures are sampled for the output's resolution, not the scene's (a mip bias of
+// log2(render / output)), so their detail survives the scaling; vk_dlaa.c dlss_mode adds the upscaler's own offset.
+// 0 without a DLSS mode.
 float res_dlss_lod_bias(void) {
     decide();
     return R.dlss_k ? (float)log2(R.dlss_k) : 0.0f;
@@ -830,7 +831,7 @@ static volatile int size_pending;  // the page holds a size the game has not set
 void res_fn_hit(uint64_t addr, uint64_t x0) {
     if (addr != SET_RENDER_SIZE) return;
     renderer = x0;
-    g_fnprof = 0;
+    __atomic_fetch_and(&g_fnprof, ~FNPROF_RES, __ATOMIC_SEQ_CST);
     rt_log("resolution: renderer at %#llx; the scene size can change while the game runs", (unsigned long long)x0);
 }
 
@@ -839,8 +840,8 @@ void res_present(Cpu *c) {
     // recomp/patches-v143.txt `hook`) stops after 1800 presents (half a minute at 60 fps) and modes change at the
     // next start.
     static unsigned waited;
-    if (g_fnprof && !renderer && ++waited == 1800) {
-        g_fnprof = 0;
+    if ((g_fnprof & FNPROF_RES) && !renderer && ++waited == 1800) {
+        __atomic_fetch_and(&g_fnprof, ~FNPROF_RES, __ATOMIC_SEQ_CST);
         rt_log("resolution: the game's render size setup was not seen; DLSS modes change at the next start");
     }
     if (!size_pending || !renderer) return;

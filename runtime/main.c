@@ -34,6 +34,7 @@
 #include "layout.h"
 #include "loadwin.h"
 #include "platform/platform.h"
+#include "prompts_diamond.h"
 #include "save_profiles.h"
 #include "sha256.h"
 
@@ -162,8 +163,12 @@ static RtConfig cfg;
 const RtConfig *rt_config(void) { return &cfg; }
 
 // ---- runtime services the generated code calls (cpu.h)
-volatile int g_fnprof = 0;   // resolution.c switches it on until the game sets its render size (res_fn_hit)
-void fnprof_hit(uint64_t addr, uint64_t lr, uint64_t x0) { (void)lr, res_fn_hit(addr, x0); }
+volatile int g_fnprof = 0;   // bitmask: FNPROF_RES (resolution.c), FNPROF_DIAMOND (prompts_diamond.c)
+void fnprof_hit(uint64_t addr, uint64_t lr, uint64_t x0) {
+    (void)lr;
+    if (g_fnprof & FNPROF_RES) res_fn_hit(addr, x0);
+    if (g_fnprof & FNPROF_DIAMOND) prompts_diamond_fn_hit(addr, x0);
+}
 
 // cpu.h RT_FPCR_NOTE: diagnostic only, the write itself takes effect as before (runtime/simd.h slow paths).
 void rt_fpcr_rmode(uint64_t fpcr, uint64_t lr) {
@@ -779,6 +784,11 @@ int main(int argc, char **argv) {
     }
     if (cfg.shot && !cfg.seconds) return usage(argv[0]);
     if (cfg.seconds && mode) return usage(argv[0]);
+#ifdef _WIN32
+    // Only now do we know which ExeFS to use. A collision can still restart us before the loading window,
+    // log rotation, play time and shader prewarm start. Probes must not need the game's rtld.
+    if (!mode || cfg.plugin_init || !strcmp(mode, "--boot")) plugins_reserve_rtld();
+#endif
     if (!mode) {   // the loading window (loadwin.c), with the lines logged so far
         size_t early_n = g_log_early_n < sizeof g_log_early ? g_log_early_n : sizeof g_log_early;
         lw_start(g_log_early, early_n);

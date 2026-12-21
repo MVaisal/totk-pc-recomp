@@ -40,6 +40,7 @@ static const char *const known[] = {
     "ABILITY_GUARD",
     "AB_ORDER",
     "ADDR_REPORT",
+    "ADRENO_TERRAIN",
     "AI_TURN_FIX",
     "AMIIBO_DIR",
     "ANISO",
@@ -129,6 +130,7 @@ static const char *const known[] = {
     "DLSS",
     "DLSS_CHAR_MASK",
     "DLSS_FIXED_EXPOSURE",
+    "DLSS_LOD_BIAS",
     "DLSS_PRESET",
     "DLSS_REACTIVE",
     "DRAWCUT",
@@ -281,6 +283,7 @@ static const char *const known[] = {
     "ONE_PER_CORE",
     "OPERATION_MODE",
     "OPTREF_GUARD",
+    "OQ_BATCH",
     "OUTPUT_RES",
     "PAD_BACKGROUND",
     "PAD_LAYOUT",
@@ -392,6 +395,7 @@ static const char *const known[] = {
     "SWKBD_ANSWER",
     "SWKBD_TEST",
     "SYNC_AHEAD",
+    "SYNC_AHEAD_PARTS",
     "TEST_OOM",
     "TEST_PAD",
     "TEST_PAD_RUMBLE_MS",
@@ -505,6 +509,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"DLSS_PRESET", "display"},
     {"DLSS_CHAR_MASK", "display"},
     {"DLSS_FIXED_EXPOSURE", "display"},
+    {"DLSS_LOD_BIAS", "display"},
     {"DLAA_EFFECTS_AFTER", "display"},
     {"REFLEX", "display"},
     {"FXAA", "display"},
@@ -706,6 +711,7 @@ static const CfgMeta metas[] = {
     {"FSR_SHARPNESS", "80", "0..100", LIVE},   // vk_dlaa.c fsr_evaluate
     {"DLSS_PRESET", "default", "default|k|j", LIVE},
     {"DLSS_FIXED_EXPOSURE", "0", "0|1", LIVE},
+    {"DLSS_LOD_BIAS", "-1", "-1..0", LIVE},   // vk_dlaa.c dlss_mode
     {"DLAA_EFFECTS_AFTER", "0", "0|1", LIVE},
     {"DLSS_CHAR_MASK", "65", "0|35|65|100", LIVE},
     {"REFLEX", "off", "off|auto|on|boost", RESTART},
@@ -775,7 +781,7 @@ static const CfgMeta metas[] = {
     {"RUMBLE_TRIGGERS", "0", "0|1", LIVE},
     {"PAD_LAYOUT", "auto", "auto|nintendo|xbox", LIVE},
     {"PAD_BACKGROUND", "auto", "auto|0|1", RESTART},   // input.c start: SDL's background joystick events (#971, #1462)
-    {"PROMPTS", "nintendo", "nintendo|xbox|playstation|pc", RESTART},
+    {"PROMPTS", "live", "nintendo|xbox|playstation|pc|auto|live", RESTART},
     {"STICK_DEADZONE", "8", "0..50", LIVE},
     {"STICK_SENS", "1", "0.1..3", RESTART},
     {"LSTICK_DEADZONE", "", "0..50", LIVE},
@@ -837,6 +843,7 @@ static const CfgMeta metas[] = {
     {"REPLAY_QUEUE_POOL_FINI", "1", "0|1", RESTART},
     {"REPLAY_QUEUE_WRITE_TEXELS", "1", "0|1", RESTART},
     {"SYNC_AHEAD", "1", "0|1|check", RESTART},
+    {"OQ_BATCH", "1", "0|1", RESTART},
     {"SHADOW_DEFER", "1", "0|1", RESTART},
     {"FREE_CORES", "0", "0|1", RESTART},
     {"TIMER_1MS", "1", "0|1", RESTART},
@@ -1156,17 +1163,18 @@ int cfg_shape_size(unsigned w, unsigned h, unsigned out[2]) {
 static char screen_res[16];   // set once by cfg_init, "" for none
 // Which pad and keyboard prompts' folders have a manifest at screen_res's shape (<folder>-<screen_res>; set once by
 // cfg_init): the folders input_map.c input_prompts_folder names
-static const char *const screen_folders[5] = {"romfs-patches-xbox", "romfs-patches-xbox-label",
-                                              "romfs-patches-playstation", "romfs-patches-playstation-xbox",
-                                              "romfs-patches-pc"};
-static int screen_prompts[5];
+#define SCREEN_FOLDERS 6
+static const char *const screen_folders[SCREEN_FOLDERS] = {"romfs-patches-xbox", "romfs-patches-xbox-label",
+                                                           "romfs-patches-playstation", "romfs-patches-playstation-xbox",
+                                                           "romfs-patches-pc", "romfs-patches-live"};
+static int screen_prompts[SCREEN_FOLDERS];
 
 // Whether the prompts in effect have their folder at screen_res: the folder input_map.c input_prompts_pick and
 // input_prompts_folder pick at start. The game's own prompts need none.
 static int shape_keeps_prompts(void) {
     const char *layout = raw_get(PREFIX "PAD_LAYOUT");
     const char *want = input_prompts_folder(input_prompts_pick(raw_get(PREFIX "PROMPTS"), layout), layout);
-    for (int i = 0; want && i < 5; i++)
+    for (int i = 0; want && i < SCREEN_FOLDERS; i++)
         if (!strcmp(screen_folders[i], want)) return screen_prompts[i];
     return 1;
 }
@@ -1186,7 +1194,7 @@ static void screen_default(void) {
     if (best < 0) best = fit;
     if (best < 0) return;
     snprintf(screen_res, sizeof screen_res, "%ux%u", SHAPED[best][0], SHAPED[best][1]);
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < SCREEN_FOLDERS; i++)
         screen_prompts[i] = romfs_shaped_prompts_ready(screen_folders[i], SHAPED[best][0], SHAPED[best][1]);
     if (!raw_get(PREFIX "OUTPUT_RES") && shape_keeps_prompts())
         rt_log("cfg: the display is %dx%d: output_res defaults to %s, its shape (totk.ini output_res sets another)", sw,
