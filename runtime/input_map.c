@@ -370,6 +370,16 @@ uint64_t input_map_pad_buttons(const uint8_t down[PAD_COUNT], int layout) {
     return b;
 }
 
+uint64_t input_toggle_zl(InputZlToggle *state, uint64_t keys, int active, unsigned capture) {
+    const uint64_t zl = 1ull << B_ZL;
+    int down = (keys & zl) != 0;
+    if (!active || capture != state->capture) state->latched = 0;
+    else if (down && !state->held) state->latched ^= 1;
+    state->held = down;
+    state->capture = capture;
+    return active ? (keys & ~zl) | (state->latched ? zl : 0) : keys;
+}
+
 uint64_t input_map_buttons(const uint8_t down[KEY_COUNT]) {
     uint64_t b = 0;
     for (int i = 0; i < input_map.nkeys; i++)
@@ -454,4 +464,13 @@ int input_menu_gate(int *held, int menu_open, uint64_t *buttons, int32_t sticks[
 // Game Mode). The same latch as the menu's above; the game sees neither click while it holds.
 int input_overlay_gate(int *held, uint64_t *buttons) {
     return chord(held, buttons, 1ull << B_STICK_L | 1ull << B_STICK_R);
+}
+
+int input_overlay_pad_gate(int enabled, int *held, uint64_t *buttons) {
+    if (!enabled || *held < 0) {
+        // Keep both buttons visible, even across a live re-enable, until both are released.
+        *held = (*buttons & (1ull << B_STICK_L | 1ull << B_STICK_R)) ? -1 : 0;
+        return 0;
+    }
+    return input_overlay_gate(held, buttons);
 }

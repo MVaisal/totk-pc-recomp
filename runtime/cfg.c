@@ -146,6 +146,7 @@ static const char *const known[] = {
     "EXEFS",
     "EXIT_BUTTONS",
     "FEEDBACK",
+    "FG_ASYNC_FLIP",
     "FG_DEBUG",
     "FG_OBJECTS",
     "FG_SHOT",
@@ -295,9 +296,11 @@ static const char *const known[] = {
     "PCSS_K",
     "PERF_CENSUS",
     "PERF_OVERLAY",
+    "PERF_OVERLAY_PAD",
     "PERF_SLOW_MS",
     "PIPELINE_CACHE",
     "PIPE_CACHE_LOCK",
+    "PIPE_ICON_WAIT",
     "PIPE_KEEP",
     "PIPE_MEMO",
     "PIPE_PREBUILD",
@@ -368,6 +371,7 @@ static const char *const known[] = {
     "SHADER_CACHE",
     "SHADER_MEMO",
     "SHADOW",
+    "SHADOW_CASCADE_BLEND",
     "SHADOW_DEFER",
     "SHADOW_RANGE",
     "SHADOW_RES",
@@ -410,6 +414,7 @@ static const char *const known[] = {
     "TEX_RELEASED_MIB",
     "TEX_VRAM_PRESSURE",
     "TIMER_1MS",
+    "TOGGLE_ZL",
     "TRACE",
     "TXD_TRANSPOSE",
     "UBO_SNAPSHOT",
@@ -521,6 +526,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"CONSOLE", "diagnostics"},
     {"SHADOW_SCALE", "display"},
     {"SHADOW_RANGE", "display"},
+    {"SHADOW_CASCADE_BLEND", "display"},
     {"GRASS_RANGE", "display"},
     {"CONTACT_SHADOWS", "display"},
     {"PCSS", "display"},
@@ -553,6 +559,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"GYRO_BIAS_PAD", "input"},
     {"PAD_BACKGROUND", "input"},
     {"PAD_LAYOUT", "input"},
+    {"PERF_OVERLAY_PAD", "input"},
     {"PROMPTS", "input"},
     {"STICK_DEADZONE", "input"},
     {"LSTICK_DEADZONE", "input"},
@@ -570,6 +577,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"MOUSE_SENS", "input"},
     {"MOUSE_AIM_SCALE", "input"},
     {"WALK_KEY", "input"},
+    {"TOGGLE_ZL", "input"},
     {"WALK_SCALE", "input"},
     {"FREECAM_PATCH", "input"},
     {"FREECAM_PAD", "input"},
@@ -608,6 +616,7 @@ static const struct { const char *key, *section; } sections[] = {
     {"TIMER_1MS", "performance"},
     {"PIPE_WAIT", "performance"},
     {"PIPE_SKIP", "performance"},
+    {"PIPE_ICON_WAIT", "performance"},
     {"BARRIER_MERGE", "performance"},
     {"LIB_PREBUILD", "performance"},
     {"LIB_PREBUILD_THREADS", "performance"},
@@ -705,7 +714,7 @@ static const CfgMeta metas[] = {
     {"DYNAMIC_RES", "1", "0|1", LIVE},   // resolution.c res_dynres_live
     {"UPSCALER", "fsr", "fsr|bilinear", LIVE},
     {"SHARPNESS", "80", "0..100", LIVE},
-    {"SCENE_UPSCALER", "off", "off|dlss|fsr3|fsr4", RESTART},
+    {"SCENE_UPSCALER", "off", "off|dlss|fsr3|fsr4|xess", RESTART},
     {"DLAA", "0", "0|1", RESTART},
     {"DLSS", "dlaa", "dlaa|quality|balanced|performance|ultra_performance", LIVE},
     {"FSR_SHARPNESS", "80", "0..100", LIVE},   // vk_dlaa.c fsr_evaluate
@@ -738,6 +747,7 @@ static const CfgMeta metas[] = {
     {"SHADOW_RES", "game", "game|256|512|768|1024|1536|2048", RESTART},
     {"SHADOW_SCALE", "1", "1..4", RESTART},
     {"SHADOW_RANGE", "100", "50..400", RESTART},
+    {"SHADOW_CASCADE_BLEND", "0", "0|1", RESTART},
     {"GRASS_RANGE", "100", "50..400", RESTART},
     {"CONTACT_SHADOWS", "0", "0..100", RESTART},
     {"PCSS", "0", "0..200", RESTART},
@@ -746,6 +756,7 @@ static const CfgMeta metas[] = {
     {"FPS60", "1", "0|1", LIVE},
     {"FRAME_QUEUE", "0", "0|1", LIVE},
     {"FRAME_GEN", "off", "off|fsr3", LIVE},   // the generator; vk_fg.cpp vk_fg_engine maps it
+    {"FG_ASYNC_FLIP", "0", "0|1", RESTART},   // vk_backend.c / gfx_present.c: decouple FG flip pacing from blit submission
     {"REALTIME", "1", "0|1", RESTART},
     {"CLOTH_REALTIME", "1", "0|1", RESTART},
     {"MODS_REBUILD", "auto", "auto|off", RESTART},
@@ -780,6 +791,7 @@ static const CfgMeta metas[] = {
     {"GYRO_BIAS_PAD", "", NULL, RESTART},
     {"RUMBLE_TRIGGERS", "0", "0|1", LIVE},
     {"PAD_LAYOUT", "auto", "auto|nintendo|xbox", LIVE},
+    {"PERF_OVERLAY_PAD", "default", "default|none", LIVE},
     {"PAD_BACKGROUND", "auto", "auto|0|1", RESTART},   // input.c start: SDL's background joystick events (#971, #1462)
     {"PROMPTS", "live", "nintendo|xbox|playstation|pc|auto|live", RESTART},
     {"STICK_DEADZONE", "8", "0..50", LIVE},
@@ -799,6 +811,7 @@ static const CfgMeta metas[] = {
     {"QUICKLOAD_KEY", "f7", NULL, LIVE},
     {"EXIT_BUTTONS", "0", "0|1", RESTART},   // exit_buttons.c: Exit to Desktop on the System tab (patch set, 1.4.3)
     {"WALK_KEY", "none", NULL, LIVE},
+    {"TOGGLE_ZL", "0", "0|1", LIVE},
     {"WALK_SCALE", "0.51", "0.2..0.9", LIVE},
     // freecam.c: the patch set of its hook (off: the game's camera code as shipped), then the combo and key that step it
     {"FREECAM_PATCH", "0", "0|1", RESTART},
@@ -850,6 +863,7 @@ static const CfgMeta metas[] = {
     // shaders and pipelines
     {"PIPE_WAIT", "default", "default|draw", RESTART},
     {"PIPE_SKIP", "fullscreen", "strict|any|fullscreen", RESTART},
+    {"PIPE_ICON_WAIT", "1", "0|1", RESTART},
     {"BARRIER_MERGE", "1", "0|1", RESTART},
     {"LIB_PREBUILD", "1", "0|1", RESTART},
     {"LIB_PREBUILD_THREADS", "", "1..64", RESTART},
@@ -1341,6 +1355,10 @@ int cfg_int(const char *name) {
 
 int cfg_bool(const char *name) { return strcmp(cfg_value(name), "0") != 0; }
 
+int cfg_perf_overlay_pad_enabled(void) {
+    return strcasecmp(cfg_value("TOTK_PERF_OVERLAY_PAD"), "none") != 0;
+}
+
 // ---- cfg_save: the file as lines, each with its line ending
 typedef struct { const char *s; size_t n; } Line;   // n includes the '\n' (and '\r') when present
 
@@ -1607,5 +1625,6 @@ void cfg_init(void) {
 const char *cfg_scene_upscaler(void) {
     if (!cfg_is_set("TOTK_SCENE_UPSCALER")) return cfg_bool("TOTK_DLAA") ? "dlss" : "off";
     const char *v = cfg_value("TOTK_SCENE_UPSCALER");
-    return !strcmp(v, "dlss") ? "dlss" : !strcmp(v, "fsr3") ? "fsr3" : !strcmp(v, "fsr4") ? "fsr4" : "off";
+    return !strcmp(v, "dlss") ? "dlss" : !strcmp(v, "fsr3") ? "fsr3" : !strcmp(v, "fsr4") ? "fsr4"
+         : !strcmp(v, "xess") ? "xess" : "off";
 }
