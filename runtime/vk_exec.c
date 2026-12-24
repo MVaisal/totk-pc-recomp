@@ -670,6 +670,11 @@ static int has_image(const VkImage *list, int n, VkImage img) {
     return 0;
 }
 
+// The sequential replay without a dump or HDR capture: where submission changes for speed may apply.
+static int pass_changes(const VkExec *ex) {
+    return !ex->chunked && !vk_dump_armed && !vk_hdr_wanted();
+}
+
 static VkImageMemoryBarrier2 layout_barrier(VkImage img, VkImageAspectFlags aspect, VkImageLayout from, VkImageLayout to) {
     return (VkImageMemoryBarrier2){.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
                                    .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
@@ -680,9 +685,14 @@ static VkImageMemoryBarrier2 layout_barrier(VkImage img, VkImageAspectFlags aspe
                                    .subresourceRange = {aspect, 0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS}};
 }
 
-// Full barrier. The images in the feedback layout become want[] (pass begin) or none (every other barrier): the others
-// go back to GENERAL and the new ones leave it, in the same command.
-static void barrier_to(VkExec *ex, const VkImage *want, const VkImageAspectFlags *wasp, int nwant) {
+static int restart_access;   // TOTK_RESTART_ACCESS on Intel's restart path, read at the first sequential replay
+static uint64_t restart_count;
+
+// Full barrier unless the caller narrows its source (vk_exec_feedback_end). The images in the feedback layout become
+// want[] (pass begin) or none (every other barrier): the others go back to GENERAL and the new ones leave it, in the
+// same command.
+static void barrier_to(VkExec *ex, const VkImage *want, const VkImageAspectFlags *wasp, int nwant,
+                       VkAccessFlags2 writes) {
     vk_exec_pass_end(ex);
     ex->pass_storage = ex->pass_merged = 0;   // barrier_merge: every pass begins behind this barrier
     vk_exec_ub_flush(ex);   // uniform updates overlaid in the pass reach their buffers before the barrier below
@@ -702,7 +712,7 @@ static void barrier_to(VkExec *ex, const VkImage *want, const VkImageAspectFlags
     ex->fr.fb_layouts += n;
     VkMemoryBarrier2 mb = {.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
                            .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-                           .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+                           .srcAccessMask = writes,
                            .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
                            .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT};
     VkDependencyInfo di = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .memoryBarrierCount = 1, .pMemoryBarriers = &mb,
@@ -711,7 +721,34 @@ static void barrier_to(VkExec *ex, const VkImage *want, const VkImageAspectFlags
     ex->barrier_at = ++ex->recorded;
 }
 
-void vk_exec_barrier(VkExec *ex) { barrier_to(ex, NULL, NULL, 0); }
+void vk_exec_barrier(VkExec *ex) { barrier_to(ex, NULL, NULL, 0, VK_ACCESS_2_MEMORY_WRITE_BIT); }
+
+// A feedback restart ends an active pass and reopens the same targets. That pass
+// began with a full barrier. If its only writes were to the attachments, those
+// are the only writes still needing availability. Keep both execution scopes
+// and all destination accesses, including reads through another resource.
+static int feedback_attachment_writes(const VkExec *ex) {
+    if (!ex->in_pass || !ex->bmerge || ex->pass_storage || ex->pass_merged || ex->nfbl ||
+        !pass_changes(ex) || ex->mark || ex->oq_counting || ex->oq_open >= 0 || vk_exec_ub_pending(ex))
+        return 0;
+    // Ending a pass with a stand-in can copy its contents back to the real image.
+    for (int i = 0; i < ex->pass_ncolor && i < 8; i++) {
+        const VkExecTarget *t = &ex->color[i];
+        if (t->image && (!t->img || t->image != t->img->image || t->blocks || t->is3d)) return 0;
+    }
+    return 1;
+}
+
+void vk_exec_feedback_end(VkExec *ex) {
+    if (!RT_KNOB_ON(restart_access) || !feedback_attachment_writes(ex)) {
+        vk_exec_pass_end(ex);
+        return;
+    }
+    // Issue the dependency immediately. The matching pass begin sees barrier_at
+    // and skips its redundant barrier only if no other work was recorded.
+    barrier_to(ex, NULL, NULL, 0, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT);
+    restart_count++;
+}
 
 // TOTK_NULL_ATTACH=auto/0/1 (null_attach, default auto; vk_caps.null_attach): colour slots of a pass that hold no
 // target get a view of a dummy image instead of VK_NULL_HANDLE. Leaving a slot's imageView null is valid Vulkan, but
@@ -817,7 +854,7 @@ void vk_exec_pass_begin(VkExec *ex) {
         if (has_image(want, nwant, t->image)) continue;
         want[nwant] = t->image, wasp[nwant++] = i < 8 ? VK_IMAGE_ASPECT_COLOR_BIT : t->img->aspect;
     }
-    barrier_to(ex, want, wasp, nwant);   // passes, clears, copies and dispatches see each other's results
+    barrier_to(ex, want, wasp, nwant, VK_ACCESS_2_MEMORY_WRITE_BIT);   // passes, clears, copies and dispatches see each other's results
     ex->fbl_mask = fbl;
     ex->fb_dirty = 0;
     ex->pass_serial++;
@@ -1082,7 +1119,7 @@ static void set_rt(VkExec *ex, const p_set_rt *r) {
 // A part also spans at least TOTK_SPLIT_US (1000) of replay time: a split costs about 40 us of the render thread
 // (vkQueueSubmit2, a command buffer, the mirror prologue), and a fight frame of 2,000 draws made 15 parts on the 7900X;
 // a millisecond of recording is a fraction of a millisecond of GPU work, so the GPU still starts early.
-static int split_n = -1;
+static int split_n = -1, split_visibility;   // split_visibility: TOTK_SPLIT_VISIBILITY on discrete NVIDIA GPUs
 static uint64_t split_ns;
 static uint64_t n_parts, n_subs;
 // TOTK_SPLIT_ALT: the draws and microseconds of TOTK_SPLIT_ALT_DRAWS / TOTK_SPLIT_ALT_US replace the normal ones in the
@@ -1090,7 +1127,8 @@ static uint64_t n_parts, n_subs;
 static int split_alt_mode, split_alt_n, split_gate = -1;
 static uint64_t split_alt_ns;
 
-static void maybe_split(VkExec *ex) {
+// readback: vk_exec_visibility_split, which submits regardless of the part's draws and time.
+static void maybe_split(VkExec *ex, int readback) {
     if (split_n < 0) {
         split_n = cfg_int("TOTK_SPLIT_DRAWS");
         if (split_n < 0) split_n = 0;
@@ -1115,8 +1153,11 @@ static void maybe_split(VkExec *ex) {
     int use_alt = split_alt_mode && RT_KNOB_ON(split_alt_mode);
     int need = use_alt ? split_alt_n : split_n;
     uint64_t need_ns = use_alt ? split_alt_ns : split_ns;
-    if (!need || ex->in_pass || ex->split_draws < need) return;
-    if (need_ns && kern_now_ns() - ex->part_t0 < need_ns) return;   // split_draws stays: the next draw asks again
+    if (!need || ex->in_pass) return;
+    if (!readback) {
+        if (ex->split_draws < need) return;
+        if (need_ns && kern_now_ns() - ex->part_t0 < need_ns) return;   // split_draws stays: the next draw asks again
+    }
     ex->split_draws = 0;
     if (ex->recorded == ex->part_start) return;
     // A part's GPU writes count as landing at its end (vk_mem_mirror_part_end): overlaid uniform updates still waiting
@@ -1130,6 +1171,23 @@ static void maybe_split(VkExec *ex) {
     ex->dirty = VK_EXEC_DIRTY_ALL;
     vk_exec_draw_new_cb(ex);
     n_parts++;
+}
+
+// The game alternates two visibility result buffers and tests the completion word of the newest one. Written by the
+// single workgroup this compute shader is (identified by its full input id), the result reaches guest memory only with
+// the write-back at the end of its part: an ordinary split, which waits for 64 draws and TOTK_SPLIT_US of recording,
+// can come after the game's test, and the game then culls with the older result. On the platform of the Great Sky
+// Island that kept an occluder out and added about 800 draws a frame. The dispatch ends its part at once instead: the
+// commands and their order stay the same, no CPU wait is added and nothing is assumed about the result. Dumps, HDR
+// capture and pending inline uniform updates keep the ordinary splits.
+void vk_exec_visibility_split(VkExec *ex, const GfxShader *cs) {
+    static const uint8_t id[32] = {
+        0xad, 0x34, 0x77, 0x92, 0x19, 0xa4, 0x10, 0xfa, 0xfc, 0x4e, 0x99, 0xf8, 0xfe, 0x6d, 0xf4, 0xf7,
+        0xc6, 0x37, 0xfa, 0xba, 0xe7, 0x2d, 0xbb, 0x60, 0x89, 0xe7, 0xd1, 0x6e, 0x94, 0x54, 0x5b, 0x36,
+    };
+    if (RT_KNOB_ON(split_visibility) && pass_changes(ex) &&
+        !memcmp(gfx_shader_input_id(cs), id, sizeof id) && vk_mem_parts_on() && !vk_exec_ub_pending(ex))
+        maybe_split(ex, 1);
 }
 
 // --probe-vkexec: a split every `draws` draws between passes, parts of at least `us` (0: no minimum); the parts made
@@ -1316,7 +1374,7 @@ static int walk(VkExec *ex, const op_hdr *h, int depth, const op_hdr *stop) {
         default:
             if (!state_op(ex, h->op, a)) rt_fatal("vk: op %s has no replay handler", nvn_op_name(h->op));
         }
-        if (ex->split_draws >= split_gate && !ex->chunked) maybe_split(ex);
+        if (ex->split_draws >= split_gate && !ex->chunked) maybe_split(ex, 0);
         h = nvn_op_next(h);
     }
 }
@@ -1985,9 +2043,21 @@ int vk_exec_record(VkCommandBuffer cb, const uint64_t *handles, int n, uint64_t 
     vk_exec_drawcut_begin();
     if (!x_ready) {
         pipe_icon_wait = cfg_bool("TOTK_PIPE_ICON_WAIT");
+        // Discrete NVIDIA GPUs only, where it was measured; other GPUs keep the ordinary splits.
+        const VkCtx *gpu = vk_ctx();
+        if (gpu && gpu->props.vendorID == 0x10de && gpu->props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
+            split_visibility = rt_knob("SPLIT_VISIBILITY", "1");
+            if (split_visibility) rt_log("vk_exec: split after the visibility dispatch (TOTK_SPLIT_VISIBILITY) %s",
+                                         split_visibility == 2 ? "in B blocks" : "on");
+        }
         state_reset(ex);
         vk_dump_init();
         x_ready = 1;
+        const VkCtx *c = vk_ctx();
+        restart_access = c && c->props.vendorID == 0x8086 && c->feedback == VK_FEEDBACK_RESTART
+                             ? rt_knob("RESTART_ACCESS", "1") : 0;
+        if (restart_access) rt_log("vk_exec: attachment write access at feedback restarts (TOTK_RESTART_ACCESS) %s",
+                                   restart_access == 2 ? "in B blocks" : "on");
     }
     const tex_t *keep[9];   // the render targets carry over to this submission (set_rt compares them by pointer)
     memcpy(keep, ex->rt.color, sizeof ex->rt.color);
@@ -2064,7 +2134,10 @@ int vk_exec_record(VkCommandBuffer cb, const uint64_t *handles, int n, uint64_t 
                               i < 64 && (SC.holds >> i & 1) ? "h" : "");
             rt_log("perf: chunked replay: the last submission's chunks (draws:ms@begun, h held)%s", b);
         }
-        n_subs = n_parts = 0;
+        if (restart_access)
+            rt_log("perf: %llu attachment-only feedback restarts in %llu submissions",
+                   (unsigned long long)restart_count, (unsigned long long)n_subs);
+        n_subs = n_parts = restart_count = 0;
         SC.subs = SC.chunked = SC.nchunks = SC.scan_ns = SC.first_ns = SC.last_ns = SC.rec_ns = SC.rec_max_ns = 0;
         SC.prep_ns = SC.start0_ns = SC.mirror_ns = SC.usnap_ns = SC.ready_ns = 0;
     }
