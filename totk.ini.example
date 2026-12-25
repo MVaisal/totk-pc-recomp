@@ -138,6 +138,10 @@
 # particles; 0 brings back a full barrier each time (report it). Needs the feedback layout (the default). Read at start.
 # Default: 1.
 # barrier_merge = 1
+# On NVIDIA and AMD under Windows: while the GPU is the limit, let small terrain and surface detail draws that do not
+# touch each other on screen run together instead of one after another. 0 if surface detail flickers. force does it
+# whatever the limit; check only tests the rectangles, slowly. Read at start.
+# feedback_bounds = 1
 # Build known pipelines ahead of time.
 # pipe_prebuild = 1
 # Threads that translate known shaders at start (1 to 64; default: half the CPU threads, at most 16).
@@ -370,6 +374,9 @@
 # pop in: blades reach sqrt(percent / 100) times as far (twice as far at 400), and high values draw more far grass,
 # which costs CPU and GPU time. Read at start.
 # grass_range = 100
+# 1 fades near grass, flowers and small stones in as you get closer; in the game they pop in. They start to appear up to
+# twice as far away, and are solid where the game would first draw them. Game version 1.4.3 only. Applies at once.
+# grass_fade = 0
 # Draw distance for static scenery (terrain props, trees, rocks, ruins, caves): scales the display and load radii
 # (1.20x, 1.35x, 1.50x) and widens the LOD middle band (50 -> 60, 70, 80 m). Display radius capped at 1000 m;
 # load radius at least 20 m beyond display and capped at 1050 m. To avoid Panic Blood Moons with high grass range
@@ -418,8 +425,10 @@
 # fsr_sharpness = 80
 # The DLSS model: default (NVIDIA's advice per mode: K for dlaa, quality and balanced, M for performance, L for
 # ultra_performance), k (K in every mode) or j (the other transformer model: slightly less ghosting behind moving
-# characters, a little more flicker). Any other model by its letter, a to m: on slower RTX cards the older model e is
-# cheaper. Changes while the game runs take effect at once (DLSS starts a new history).
+# characters, a little more flicker), m (M in every mode: NVIDIA's newest model, steadier with less ghosting, but costs
+# more GPU time, most on RTX 20 and 30 cards) or l (L in every mode, the model NVIDIA tunes for ultra_performance). Any
+# other model by its letter, a to m: on slower RTX cards the older model e is cheaper. Changes while the game runs take
+# effect at once (DLSS starts a new history).
 # dlss_preset = default
 # Per-object motion vectors for DLSS: characters, animals and moving objects get their own motion instead of the
 # camera's, so DLSS keeps their history instead of smearing or rejecting it. Costs some CPU time each frame (about 1-2 ms

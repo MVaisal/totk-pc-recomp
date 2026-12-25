@@ -180,6 +180,9 @@ static const char *const text_en[UI_TEXT_COUNT] = {
                                  "less of it. On game version 1.4.3 it also moves where grass blades pop in: blades "
                                  "reach the square root of the setting as far (twice as far at 400 %), and high values "
                                  "draw more far grass, which costs CPU and GPU time. Takes effect at the next start.",
+    [UI_MENU_GRASS_FADE] = "Grass fade-in",
+    [UI_MENU_GRASS_FADE_DESC] = "Near grass, flowers and small stones fade in as you get closer. In the game they pop "
+                                "in. Game version 1.4.3 only.",
     [UI_MENU_DRAW_DISTANCE] = "Draw distance",
     [UI_MENU_DRAW_DISTANCE_DESC] = "How far the game keeps static scenery (terrain props, trees, rocks, ruins, caves) alive. "
                                    "Higher scales the display and load radii (1.20x, 1.35x, 1.50x) and widens the LOD middle "
@@ -192,9 +195,12 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Which DLSS model runs. Automatic follows NVIDIA's advice per mode: K for DLAA, Quality "
                                  "and Balanced, M for Performance, L for Ultra Performance. J: slightly less ghosting "
                                  "behind moving characters, a little more flicker. K: the sharpest model in every mode. "
-                                 "Applies at once.",
+                                 "M: NVIDIA's newest model, steadier, costs more on RTX 20 and 30 cards. L: the model "
+                                 "NVIDIA tunes for Ultra Performance. Applies at once.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatic", [UI_MENU_DLSS_PRESET_K] = "K (sharpest)",
     [UI_MENU_DLSS_PRESET_J] = "J (less ghosting)",
+    [UI_MENU_DLSS_PRESET_M] = "M (steadiest, slower)",
+    [UI_MENU_DLSS_PRESET_L] = "L (for Ultra Performance)",
     [UI_MENU_DLSS_CHARS] = "DLSS character trails",
     [UI_MENU_DLSS_CHARS_DESC] = "Reduces the faint trails behind moving characters, animals and what they hold: DLSS takes "
                                 "less of the previous frames there. Stronger removes more of the trails and leaves those "
@@ -911,6 +917,9 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
                                  "настройка также отодвигает место, где появляются травинки: они видны на корень из "
                                  "значения дальше (вдвое дальше при 400 %), а высокие значения рисуют больше дальней "
                                  "травы и нагружают процессор и видеокарту. Действует после перезапуска.",
+    [UI_MENU_GRASS_FADE] = "Плавное появление травы",
+    [UI_MENU_GRASS_FADE_DESC] = "Ближняя трава, цветы и мелкие камни проявляются плавно, когда вы приближаетесь. В "
+                                "игре они появляются резко. Только для версии игры 1.4.3.",
     [UI_MENU_DRAW_DISTANCE] = "Дальность отрисовки",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Как далеко игра сохраняет статичную сцену (объекты ландшафта, деревья, камни, руины, пещеры). "
                                    "Выше: масштабирует радиусы отображения и загрузки (1,20x, 1,35x, 1,50x) и расширяет "
@@ -923,9 +932,13 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Какая модель DLSS работает. «Автоматически» следует совету NVIDIA для каждого режима: K "
                                  "для DLAA, «Качества» и «Баланса», M для «Производительности», L для «Макс. "
                                  "производительности». J: чуть меньше шлейфов за движущимися персонажами, немного больше "
-                                 "мерцания. K: самая чёткая модель во всех режимах. Действует сразу.",
+                                 "мерцания. K: самая чёткая модель во всех режимах. M: новейшая модель NVIDIA, "
+                                 "стабильнее, но на RTX 20 и 30 тяжелее. L: модель, которую NVIDIA настраивает для "
+                                 "«Макс. производительности». Действует сразу.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Автоматически", [UI_MENU_DLSS_PRESET_K] = "K (самая чёткая)",
     [UI_MENU_DLSS_PRESET_J] = "J (меньше шлейфов)",
+    [UI_MENU_DLSS_PRESET_M] = "M (самая стабильная, медленнее)",
+    [UI_MENU_DLSS_PRESET_L] = "L (для макс. производительности)",
     [UI_MENU_DLSS_CHARS] = "Шлейфы персонажей в DLSS",
     [UI_MENU_DLSS_CHARS_DESC] = "Убирает слабые шлейфы за движущимися персонажами, животными и тем, что они держат: DLSS "
                                 "берёт там меньше от прошлых кадров. Чем сильнее, тем меньше шлейфов и тем чуть менее "
@@ -2135,6 +2148,9 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
                                  "grama surgem: elas vão a raiz quadrada do valor mais longe (o dobro a 400 %), e "
                                  "valores altos desenham mais grama distante, o que custa tempo de CPU e de GPU. Vale "
                                  "no próximo início.",
+    [UI_MENU_GRASS_FADE] = "Surgimento gradual da grama",
+    [UI_MENU_GRASS_FADE_DESC] = "A grama próxima, as flores e as pedrinhas surgem aos poucos quando você se aproxima. "
+                                "No jogo elas aparecem de repente. Só na versão 1.4.3 do jogo.",
     [UI_MENU_DRAW_DISTANCE] = "Alcance de renderização",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Até onde objetos estáticos do cenário (árvores, rochas, ruínas e cavernas) "
                                    "permanecem visíveis. Níveis mais altos aumentam a distância de exibição e "
@@ -2163,9 +2179,13 @@ static const char *const text_pt_br[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Qual modelo do DLSS roda. Automático segue a recomendação da NVIDIA para cada modo: K "
                                  "para DLAA, Qualidade e Equilibrado, M para Desempenho, L para Ultra Desempenho. J: um "
                                  "pouco menos de rastro atrás de personagens em movimento, um pouco mais de cintilação. K: "
-                                 "o modelo mais nítido em todos os modos. Vale na hora.",
+                                 "o modelo mais nítido em todos os modos. M: o modelo mais novo da NVIDIA, mais "
+                                 "estável, custa mais em placas RTX 20 e 30. L: o modelo que a NVIDIA ajusta para "
+                                 "Ultra Desempenho. Vale na hora.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automático", [UI_MENU_DLSS_PRESET_K] = "K (mais nítido)",
     [UI_MENU_DLSS_PRESET_J] = "J (menos rastro)",
+    [UI_MENU_DLSS_PRESET_M] = "M (mais estável, mais lento)",
+    [UI_MENU_DLSS_PRESET_L] = "L (para Ultra Desempenho)",
     [UI_MENU_DLSS_CHARS] = "Rastros de personagens no DLSS",
     [UI_MENU_DLSS_CHARS_DESC] = "Reduz os rastros fracos atrás de personagens, animais e do que eles seguram em movimento: "
                                 "ali o DLSS usa menos dos quadros anteriores. Mais forte remove mais rastros e deixa essas "
@@ -2981,6 +3001,9 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_GRASS_RANGE] = "草地范围",
     [UI_MENU_GRASS_RANGE_DESC] = "镜头周围长草的距离（游戏中为 62.5 米）。调高后草地延伸得更远，不会在你面前才长出来；调低则少画一些草。在游戏 1.4.3 版本中，它还会推远草叶突然出现的位置：草叶可见距离为设定值的平方根倍（400% 时为两倍），"
                                  "设定值较高时会绘制更多远处的草，占用更多 CPU 和 GPU 时间。下次启动时生效。",
+    [UI_MENU_GRASS_FADE] = "草地淡入",
+    [UI_MENU_GRASS_FADE_DESC] = "靠近时，近处的草、花和小石子会逐渐显现。在原版游戏中它们会突然出现。仅适用于游戏 1.4.3"
+                                " 版本。",
     [UI_MENU_DRAW_DISTANCE] = "绘制距离",
     [UI_MENU_DRAW_DISTANCE_DESC] = "游戏保留静态场景（地形道具、树木、岩石、废墟、洞穴）的距离。调高后缩放显示与加载半径（1.20x、1.35x、1.50x）并扩展中间 LOD 带（50 -> 60、70、80 米）。显示半径上限 1000 米；加载半径至少比显示半径多 20 米且上限 1050 米。下次启动时生效。",
     [UI_MENU_DRAW_DISTANCE_SUBTLE] = "微弱 (1.20x)",
@@ -3000,9 +3023,12 @@ static const char *const text_zh_hans[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_ULTRA] = "超级性能",
     [UI_MENU_DLSS_PRESET] = "DLSS 模型",
     [UI_MENU_DLSS_PRESET_DESC] = "运行哪个 DLSS 模型。自动按 NVIDIA 对各模式的建议：DLAA、质量和平衡用 K，性能用 M，超级性能用 L。"
-                                 "J：移动角色身后的拖影略少，闪烁略多。K：所有模式都用最清晰的模型。立即生效。",
+                                 "J：移动角色身后的拖影略少，闪烁略多。K：所有模式都用最清晰的模型。"
+                                 "M：NVIDIA 最新的模型，更稳定，在 RTX 20 和 30 显卡上开销更大。L：NVIDIA 为超级性能调校的模型。立即生效。",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "自动", [UI_MENU_DLSS_PRESET_K] = "K（最清晰）",
     [UI_MENU_DLSS_PRESET_J] = "J（拖影更少）",
+    [UI_MENU_DLSS_PRESET_M] = "M（最稳定，较慢）",
+    [UI_MENU_DLSS_PRESET_L] = "L（用于超级性能）",
     [UI_MENU_DLSS_CHARS] = "DLSS 角色拖影",
     [UI_MENU_DLSS_CHARS_DESC] = "减少移动中的角色、动物及其手持物品身后的淡淡拖影：DLSS 在这些位置少用之前的帧。越强拖影越少，"
                                 "这些边缘也略欠平滑。立即生效。",
@@ -3273,6 +3299,9 @@ static const char *const text_de[UI_TEXT_COUNT] = {
                                  "Grashalme auftauchen: Sie reichen um die Wurzel des Werts weiter (bei 400 % doppelt "
                                  "so weit), und hohe Werte zeichnen mehr fernes Gras, was CPU- und GPU-Zeit kostet. "
                                  "Wirkt beim nächsten Start.",
+    [UI_MENU_GRASS_FADE] = "Gras einblenden",
+    [UI_MENU_GRASS_FADE_DESC] = "Nahes Gras, Blumen und kleine Steine werden beim Näherkommen allmählich sichtbar. Im "
+                                "Spiel tauchen sie plötzlich auf. Nur für Spielversion 1.4.3.",
     [UI_MENU_DRAW_DISTANCE] = "Zeichendistanz",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Wie weit das Spiel statische Szenerie (Geländeobjekte, Bäume, Felsen, Ruinen, Höhlen) "
                                    "lädt. Höher skaliert Anzeige- und Laderadius (1,20x, 1,35x, 1,50x) und verbreitert "
@@ -3285,10 +3314,14 @@ static const char *const text_de[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Welches DLSS-Modell läuft. Automatisch folgt der Empfehlung von NVIDIA je Modus: K "
                                  "für DLAA, Qualität und Ausgewogen, M für Leistung, L für Ultra-Leistung. J: etwas "
                                  "weniger Ghosting hinter bewegten Figuren, etwas mehr Flimmern. K: das schärfste "
-                                 "Modell in jedem Modus. Wirkt sofort.",
+                                 "Modell in jedem Modus. M: das neueste Modell von NVIDIA, ruhiger, kostet auf "
+                                 "RTX-20- und RTX-30-Karten mehr. L: das Modell, das NVIDIA für Ultra-Leistung "
+                                 "abstimmt. Wirkt sofort.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatisch",
     [UI_MENU_DLSS_PRESET_K] = "K (schärfstes)",
     [UI_MENU_DLSS_PRESET_J] = "J (weniger Ghosting)",
+    [UI_MENU_DLSS_PRESET_M] = "M (ruhigstes, langsamer)",
+    [UI_MENU_DLSS_PRESET_L] = "L (für Ultra-Leistung)",
     [UI_MENU_DLSS_CHARS] = "DLSS-Spuren an Figuren",
     [UI_MENU_DLSS_CHARS_DESC] = "Verringert die schwachen Spuren hinter bewegten Figuren, Tieren und dem, was sie "
                                 "halten: DLSS nimmt dort weniger aus den vorigen Bildern. Eine stärkere Stufe "
@@ -4261,6 +4294,9 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
                                  "brins d'herbe apparaissent : ils portent la racine carrée du réglage plus loin (deux "
                                  "fois plus loin à 400 %), et les valeurs élevées dessinent plus d'herbe lointaine, ce "
                                  "qui coûte du temps CPU et GPU. Prend effet au prochain démarrage.",
+    [UI_MENU_GRASS_FADE] = "Apparition progressive de l'herbe",
+    [UI_MENU_GRASS_FADE_DESC] = "L'herbe proche, les fleurs et les petites pierres apparaissent peu à peu quand vous "
+                                "approchez. Dans le jeu, elles surgissent d'un coup. Version 1.4.3 du jeu uniquement.",
     [UI_MENU_DRAW_DISTANCE] = "Distance de rendu",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Jusqu'où le jeu garde le décor statique (objets de terrain, arbres, rochers, ruines, grottes). "
                                    "Plus haut met à l'échelle les rayons d'affichage et de chargement (1,20x, 1,35x, 1,50x) et "
@@ -4273,11 +4309,14 @@ static const char *const text_fr[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Le modèle DLSS utilisé. Automatique suit les conseils de NVIDIA pour chaque mode : "
                                  "K pour DLAA, Qualité et Équilibré, M pour Performance, L pour Ultra Performance. J "
                                  ": un peu moins de traînées derrière les personnages en mouvement, un peu plus de "
-                                 "scintillement. K : le modèle le plus net dans tous les modes. S'applique "
-                                 "immédiatement.",
+                                 "scintillement. K : le modèle le plus net dans tous les modes. M : le modèle le plus "
+                                 "récent de NVIDIA, plus stable, plus coûteux sur les cartes RTX 20 et 30. L : le "
+                                 "modèle que NVIDIA règle pour Ultra Performance. S'applique immédiatement.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatique",
     [UI_MENU_DLSS_PRESET_K] = "K (le plus net)",
     [UI_MENU_DLSS_PRESET_J] = "J (moins de traînées)",
+    [UI_MENU_DLSS_PRESET_M] = "M (le plus stable, plus lent)",
+    [UI_MENU_DLSS_PRESET_L] = "L (pour Ultra Performance)",
     [UI_MENU_DLSS_CHARS] = "Traînées DLSS des personnages",
     [UI_MENU_DLSS_CHARS_DESC] = "Réduit les légères traînées derrière les personnages et les animaux en mouvement et "
                                 "ce qu'ils tiennent : DLSS y reprend moins des images précédentes. Un niveau plus "
@@ -5267,6 +5306,9 @@ static const char *const text_es[UI_TEXT_COUNT] = {
                                  "también aleja el punto donde aparecen las briznas: llegan la raíz cuadrada del valor "
                                  "más lejos (el doble a 400 %), y los valores altos dibujan más hierba lejana, lo que "
                                  "cuesta tiempo de CPU y de GPU. Se aplica en el próximo inicio.",
+    [UI_MENU_GRASS_FADE] = "Aparición gradual de la hierba",
+    [UI_MENU_GRASS_FADE_DESC] = "La hierba cercana, las flores y las piedras pequeñas aparecen poco a poco al "
+                                "acercarte. En el juego aparecen de golpe. Solo en la versión 1.4.3 del juego.",
     [UI_MENU_DRAW_DISTANCE] = "Distancia de dibujo",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Hasta dónde el juego mantiene el escenario estático (objetos de terreno, árboles, rocas, ruinas, cuevas). "
                                    "Más alto escala los radios de visualización y carga (1,20x, 1,35x, 1,50x) y ensancha la "
@@ -5279,10 +5321,14 @@ static const char *const text_es[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Qué modelo de DLSS se usa. Automático sigue el consejo de NVIDIA para cada modo: K "
                                  "para DLAA, Calidad y Equilibrado, M para Rendimiento, L para Ultrarrendimiento. J: "
                                  "algo menos de estelas tras los personajes en movimiento y algo más de parpadeo. K: "
-                                 "el modelo más nítido en todos los modos. Se aplica al momento.",
+                                 "el modelo más nítido en todos los modos. M: el modelo más reciente de NVIDIA, más "
+                                 "estable, cuesta más en las RTX 20 y 30. L: el modelo que NVIDIA ajusta para "
+                                 "Ultrarrendimiento. Se aplica al momento.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automático",
     [UI_MENU_DLSS_PRESET_K] = "K (más nítido)",
     [UI_MENU_DLSS_PRESET_J] = "J (menos estelas)",
+    [UI_MENU_DLSS_PRESET_M] = "M (más estable, más lento)",
+    [UI_MENU_DLSS_PRESET_L] = "L (para Ultrarrendimiento)",
     [UI_MENU_DLSS_CHARS] = "Estelas de personajes en DLSS",
     [UI_MENU_DLSS_CHARS_DESC] = "Reduce las leves estelas tras los personajes y animales en movimiento y lo que "
                                 "llevan: ahí DLSS toma menos de los fotogramas anteriores. Más fuerte elimina más "
@@ -6257,6 +6303,9 @@ static const char *const text_it[UI_TEXT_COUNT] = {
                                  "il punto in cui compaiono i fili d'erba: arrivano la radice quadrata del valore più "
                                  "lontano (il doppio a 400 %), e valori alti disegnano più erba lontana, che costa "
                                  "tempo di CPU e GPU. Ha effetto al prossimo avvio.",
+    [UI_MENU_GRASS_FADE] = "Comparsa graduale dell'erba",
+    [UI_MENU_GRASS_FADE_DESC] = "L'erba vicina, i fiori e i sassolini compaiono gradualmente quando ti avvicini. Nel "
+                                "gioco compaiono all'improvviso. Solo per la versione 1.4.3 del gioco.",
     [UI_MENU_DRAW_DISTANCE] = "Distanza di disegno",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Fino a dove il gioco mantiene lo scenario statico (oggetti del terreno, alberi, rocce, rovine, grotte). "
                                    "Più alto scala i raggi di visualizzazione e caricamento (1,20x, 1,35x, 1,50x) e allarga la "
@@ -6269,10 +6318,14 @@ static const char *const text_it[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Quale modello DLSS viene usato. Automatico segue il consiglio di NVIDIA per ogni "
                                  "modalità: K per DLAA, Qualità e Bilanciata, M per Prestazioni, L per Ultra "
                                  "prestazioni. J: un po' meno scie dietro i personaggi in movimento, un po' più di "
-                                 "sfarfallio. K: il modello più nitido in ogni modalità. Si applica subito.",
+                                 "sfarfallio. K: il modello più nitido in ogni modalità. M: il modello più recente di "
+                                 "NVIDIA, più stabile, costa di più sulle schede RTX 20 e 30. L: il modello che "
+                                 "NVIDIA regola per Ultra prestazioni. Si applica subito.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatico",
     [UI_MENU_DLSS_PRESET_K] = "K (più nitido)",
     [UI_MENU_DLSS_PRESET_J] = "J (meno scie)",
+    [UI_MENU_DLSS_PRESET_M] = "M (più stabile, più lento)",
+    [UI_MENU_DLSS_PRESET_L] = "L (per Ultra prestazioni)",
     [UI_MENU_DLSS_CHARS] = "Scie dei personaggi (DLSS)",
     [UI_MENU_DLSS_CHARS_DESC] = "Riduce le deboli scie dietro personaggi e animali in movimento e ciò che tengono in "
                                 "mano: lì DLSS prende meno dai fotogrammi precedenti. Più forte rimuove più scie e "
@@ -7252,6 +7305,9 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
                                  "grassprieten verschijnen: ze reiken de wortel van de waarde verder (twee keer zo ver "
                                  "bij 400 %), en hoge waarden tekenen meer ver gras, wat CPU- en GPU-tijd kost. Werkt "
                                  "bij de volgende start.",
+    [UI_MENU_GRASS_FADE] = "Gras geleidelijk tonen",
+    [UI_MENU_GRASS_FADE_DESC] = "Gras dichtbij, bloemen en kleine stenen verschijnen geleidelijk als je dichterbij "
+                                "komt. In het spel verschijnen ze plotseling. Alleen voor spelversie 1.4.3.",
     [UI_MENU_DRAW_DISTANCE] = "Tekenafstand",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Hoe ver het spel statische decor (terreinobjecten, bomen, rotsen, ruïnes, grotten) laadt. "
                                    "Hoger schaalt de weergave- en laadradius (1,20x, 1,35x, 1,50x) en verbreeft de "
@@ -7264,10 +7320,14 @@ static const char *const text_nl[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET_DESC] = "Welk DLSS-model draait. Automatisch volgt het advies van NVIDIA per modus: K voor "
                                  "DLAA, Kwaliteit en Gebalanceerd, M voor Prestaties, L voor Ultraprestaties. J: iets "
                                  "minder ghosting achter bewegende personages, iets meer flikkering. K: het scherpste "
-                                 "model in elke modus. Werkt meteen.",
+                                 "model in elke modus. M: het nieuwste model van NVIDIA, stabieler, kost meer op RTX "
+                                 "20- en 30-kaarten. L: het model dat NVIDIA afstemt op Ultraprestaties. Werkt "
+                                 "meteen.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatisch",
     [UI_MENU_DLSS_PRESET_K] = "K (scherpst)",
     [UI_MENU_DLSS_PRESET_J] = "J (minder ghosting)",
+    [UI_MENU_DLSS_PRESET_M] = "M (stabielst, trager)",
+    [UI_MENU_DLSS_PRESET_L] = "L (voor Ultraprestaties)",
     [UI_MENU_DLSS_CHARS] = "DLSS-sporen van personages",
     [UI_MENU_DLSS_CHARS_DESC] = "Vermindert de vage sporen achter bewegende personages, dieren en wat ze vasthouden: "
                                 "DLSS neemt daar minder over van de vorige beelden. Een sterkere stand verwijdert "
@@ -8193,6 +8253,9 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_GRASS_RANGE_DESC] = "カメラの周りのどこまで草が生えるかです (ゲームでは 62.5 m)。高くすると草原の草がより遠くまで残り、目の前で生えてく"
                                  "ることがなくなります。低くすると描かれる草が減ります。ゲームのバージョン 1.4.3 では、草の葉が現れる位置も遠ざけます: "
                                  "葉が見える距離は設定値の平方根倍になり (400% で 2 倍)、高い値では遠くの草が多く描かれ、CPU と GPU の負荷が増えます。次回の起動時に反映されます。",
+    [UI_MENU_GRASS_FADE] = "草のフェードイン",
+    [UI_MENU_GRASS_FADE_DESC] = "近づくと、近くの草、花、小石が徐々に現れます。元のゲームでは突然現れます。ゲームバージ"
+                                "ョン 1.4.3 のみ対応です。",
     [UI_MENU_DRAW_DISTANCE] = "描画距離",
     [UI_MENU_DRAW_DISTANCE_DESC] = "ゲームが静的な風景 (地形オブジェクト、木、岩、遺跡、洞窟) をどこまで保持するかです。高くすると表示半径と読み込み半径をスケール (1.20x、1.35x、1.50x) し、中間 LOD バンドを拡張 (50 -> 60、70、80 m) します。表示半径は最大 1000 m。読み込み半径は表示半径より最低 20 m 必要で、最大 1050 m です。次回の起動時に反映されます。",
     [UI_MENU_DRAW_DISTANCE_SUBTLE] = "控えめ (1.20x)",
@@ -8201,10 +8264,13 @@ static const char *const text_ja[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET] = "DLSS モデル",
     [UI_MENU_DLSS_PRESET_DESC] = "どの DLSS モデルを使うかです。「自動」はモードごとの NVIDIA の推奨に従います: DLAA、クオリティ、バランスでは K、パフォーマンスでは "
                                  "M、ウルトラパフォーマンスでは L。J: 動くキャラクターの後ろの残像がやや少なく、ちらつきがやや多くなります。K: "
-                                 "どのモードでも最もシャープなモデルです。すぐに反映されます。",
+                                 "どのモードでも最もシャープなモデルです。"
+                                 "M: NVIDIA の最新モデルで、より安定しますが、RTX 20 と 30 では負荷が高くなります。L: NVIDIA がウルトラパフォーマンス向けに調整したモデルです。すぐに反映されます。",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "自動",
     [UI_MENU_DLSS_PRESET_K] = "K (最もシャープ)",
     [UI_MENU_DLSS_PRESET_J] = "J (残像が少ない)",
+    [UI_MENU_DLSS_PRESET_M] = "M (最も安定, 低速)",
+    [UI_MENU_DLSS_PRESET_L] = "L (ウルトラパフォーマンス向け)",
     [UI_MENU_DLSS_CHARS] = "DLSS のキャラクター残像",
     [UI_MENU_DLSS_CHARS_DESC] = "動くキャラクター、動物、それらが持つ物の後ろに出るかすかな残像を減らします: その部分では DLSS が前のフレームをあまり使いません。強くするほど残像が消えます"
                                 "が、その輪郭は少し滑らかさを失います。すぐに反映されます。",
@@ -9019,6 +9085,9 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_GRASS_RANGE_DESC] = "카메라 주변 어디까지 풀이 자라는지입니다(게임: 62.5 m). 높이면 초원의 풀이 바로 앞에서 자라나지 않고 더 멀리까지 보이며, 낮추면 풀을 덜 "
                                  "그립니다. 게임 버전 1.4.3에서는 풀잎이 갑자기 나타나는 지점도 멀어집니다: 풀잎은 설정값의 제곱근 배만큼 멀리 보이며(400%에서 2배), "
                                  "값이 높으면 먼 풀을 더 많이 그려 CPU와 GPU 시간이 더 듭니다. 다음 실행 시 적용됩니다.",
+    [UI_MENU_GRASS_FADE] = "풀 서서히 나타나기",
+    [UI_MENU_GRASS_FADE_DESC] = "가까이 다가가면 근처의 풀, 꽃, 작은 돌이 서서히 나타납니다. 원래 게임에서는 갑자기 "
+                                "나타납니다. 게임 버전 1.4.3 전용입니다.",
     [UI_MENU_DRAW_DISTANCE] = "그리기 거리",
     [UI_MENU_DRAW_DISTANCE_DESC] = "게임이 정적 배경(지형 오브젝트, 나무, 바위, 유적, 동굴)을 어디까지 유지하는지입니다. 높이면 표시/로드 반경을 스케일(1.20x, 1.35x, 1.50x)하고 중간 LOD 대역을 확장(50 -> 60, 70, 80 m)합니다. 표시 반경 최대 1000 m; 로드 반경은 표시 반경보다 최소 20 m 더, 최대 1050 m. 다음 실행 시 적용됩니다.",
     [UI_MENU_DRAW_DISTANCE_SUBTLE] = "은은함 (1.20x)",
@@ -9026,10 +9095,13 @@ static const char *const text_ko[UI_TEXT_COUNT] = {
     [UI_MENU_DRAW_DISTANCE_EXTENDED] = "확장 (1.50x)",
     [UI_MENU_DLSS_PRESET] = "DLSS 모델",
     [UI_MENU_DLSS_PRESET_DESC] = "어느 DLSS 모델을 실행할지입니다. '자동'은 모드별 NVIDIA 권장을 따릅니다: DLAA, 품질, 균형은 K, 성능은 M, 울트라 성능은 L. "
-                                 "J: 움직이는 캐릭터 뒤의 잔상이 약간 적고 깜박임이 조금 많습니다. K: 모든 모드에서 가장 선명한 모델입니다. 즉시 적용됩니다.",
+                                 "J: 움직이는 캐릭터 뒤의 잔상이 약간 적고 깜박임이 조금 많습니다. K: 모든 모드에서 가장 선명한 모델입니다. "
+                                 "M: NVIDIA의 최신 모델로 더 안정적이지만 RTX 20과 30에서는 부담이 큽니다. L: NVIDIA가 울트라 성능용으로 조정한 모델입니다. 즉시 적용됩니다.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "자동",
     [UI_MENU_DLSS_PRESET_K] = "K (가장 선명)",
     [UI_MENU_DLSS_PRESET_J] = "J (잔상 적음)",
+    [UI_MENU_DLSS_PRESET_M] = "M (가장 안정, 느림)",
+    [UI_MENU_DLSS_PRESET_L] = "L (울트라 성능용)",
     [UI_MENU_DLSS_CHARS] = "DLSS 캐릭터 잔상",
     [UI_MENU_DLSS_CHARS_DESC] = "움직이는 캐릭터와 동물, 그들이 든 물건 뒤의 희미한 잔상을 줄입니다. 그 부분에서는 DLSS가 이전 프레임을 덜 사용합니다. 강할수록 잔상이 더 "
                                 "사라지고 그 윤곽이 조금 덜 부드러워집니다. 즉시 적용됩니다.",
@@ -9835,6 +9907,9 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
                                  "1.4.3, nó còn đẩy xa chỗ các ngọn cỏ hiện ra: ngọn cỏ vươn xa gấp căn bậc hai của "
                                  "giá trị (gấp đôi ở 400 %), và giá trị cao vẽ nhiều cỏ ở xa hơn, tốn thêm thời gian "
                                  "CPU và GPU. Có hiệu lực từ lần khởi động kế tiếp.",
+    [UI_MENU_GRASS_FADE] = "Cỏ hiện dần",
+    [UI_MENU_GRASS_FADE_DESC] = "Cỏ gần, hoa và đá nhỏ hiện dần khi bạn đến gần. Trong game chúng hiện ra đột ngột. "
+                                "Chỉ dành cho phiên bản game 1.4.3.",
     [UI_MENU_DRAW_DISTANCE] = "Khoảng cách vẽ",
     [UI_MENU_DRAW_DISTANCE_DESC] = "Game giữ cảnh vật tĩnh (đối tượng địa hình, cây, đá, tàn tích, hang động) đến đâu. Cao hơn thì tỷ lệ bán kính hiển thị và tải (1,20x, 1,35x, 1,50x) và mở rộng dải LOD giữa (50 -> 60, 70, 80 m). Bán kính hiển thị tối đa 1000 m; bán kính tải ít nhất 20 m hơn hiển thị và tối đa 1050 m. Có hiệu lực từ lần khởi động kế tiếp.",
     [UI_MENU_DRAW_DISTANCE_SUBTLE] = "Nhẹ (1,20x)",
@@ -9843,10 +9918,13 @@ static const char *const text_vi[UI_TEXT_COUNT] = {
     [UI_MENU_DLSS_PRESET] = "DLSS model",
     [UI_MENU_DLSS_PRESET_DESC] = "Model DLSS nào được chạy. Tự động theo khuyến nghị của NVIDIA cho từng chế độ: K cho DLAA, "
                                  "Chất lượng và Cân bằng, M cho Hiệu năng, L cho Siêu hiệu năng. J: bớt bóng mờ phía sau "
-                                 "nhân vật di chuyển, nhấp nháy nhiều hơn một chút. K: model sắc nét nhất ở mọi chế độ. Áp "
-                                 "dụng ngay.",
+                                 "nhân vật di chuyển, nhấp nháy nhiều hơn một chút. K: model sắc nét nhất ở mọi chế "
+                                 "độ. M: model mới nhất của NVIDIA, ổn định hơn, tốn nhiều hơn trên card RTX 20 và "
+                                 "30. L: model NVIDIA tinh chỉnh cho Siêu hiệu năng. Áp dụng ngay.",
     [UI_MENU_DLSS_PRESET_DEFAULT] = "Automatic", [UI_MENU_DLSS_PRESET_K] = "K (sharpest)",
     [UI_MENU_DLSS_PRESET_J] = "J (less ghosting)",
+    [UI_MENU_DLSS_PRESET_M] = "M (steadiest, slower)",
+    [UI_MENU_DLSS_PRESET_L] = "L (for Ultra Performance)",
     [UI_MENU_DLSS_CHARS] = "Vệt mờ nhân vật DLSS",
     [UI_MENU_DLSS_CHARS_DESC] = "Giảm các vệt mờ nhạt phía sau nhân vật, động vật đang di chuyển và vật chúng cầm: DLSS lấy "
                                 "ít hơn từ các khung hình trước ở đó. Mạnh hơn xóa được nhiều vệt hơn nhưng làm các cạnh đó "
